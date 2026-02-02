@@ -1,4 +1,4 @@
-// Cloud Computing Tarea1.cpp : This file contains the 'main' function. Program execution begins and ends there.
+// Trea prueba 3.cpp : This file contains the 'main' function. Program execution begins and ends there.
 //
 
 #include <random>
@@ -6,116 +6,99 @@
 #include <unordered_set>
 
 #ifdef _OPENMP
-    #include <omp.h>
+#include <omp.h>
 #else
-    #define omp_get_thread_num() 0
+    // Provide minimal stubs so code compiles without OpenMP.
+#define omp_get_thread_num() 0
+#define omp_get_num_threads() 1
+#define omp_set_num_threads(n) ((void)0)
 #endif
 
-    using namespace std;
+using namespace std;
 
-
-
+void imprimeArreglo(const int* d, int count);
 
 int main()
 {
     const int arrayN = 1000;
-    int A[arrayN], B[arrayN],C[arrayN];
+    int A[arrayN], B[arrayN], C[arrayN];
+
     std::mt19937 gen(std::random_device{}());
     std::uniform_int_distribution<> dist(1, 100000);
     std::unordered_set<int> usados;
 
-    for (int i = 0; i < arrayN; i++) {
+    const int chunk = 100;
+    const int mostrar = 10;
+
+
+    for (int i = 0; i < arrayN; ++i) {
         int x;
         do {
             x = dist(gen);
         } while (usados.count(x));
-
         A[i] = x;
         usados.insert(x);
     }
 
-    for (int i = 0; i < arrayN; i++) {
+
+    for (int i = 0; i < arrayN; ++i) {
         int x;
         do {
             x = dist(gen);
         } while (usados.count(x));
-
         B[i] = x;
         usados.insert(x);
     }
 
-    std::cout << "Primeros 10 de A:\n";
-    for (int i = 0; i < 10; i++) {
-        std::cout << A[i] << " ";
-    }
-
-    std::cout << "\n\nPrimeros 10 de B:\n";
-    for (int i = 0; i < 10; i++) {
-        std::cout << B[i] << " ";
-    }
-    std::cout << std::endl;
+    cout << "Primeros " << mostrar << " de A:\n";
+    for (int i = 0; i < mostrar; ++i) cout << A[i] << " ";
+    cout << "\n\nPrimeros " << mostrar << " de B:\n";
+    for (int i = 0; i < mostrar; ++i) cout << B[i] << " ";
+    cout << endl;
 
     int sizeA = sizeof(A) / sizeof(A[0]);
     int sizeB = sizeof(B) / sizeof(B[0]);
 
-    std::cout << "\nA tiene " << sizeA << " indices\n";
-    std::cout << "B tiene " << sizeB << " indices\n";
+    cout << "\nA tiene " << sizeA << " indices\n";
+    cout << "B tiene " << sizeB << " indices\n";
 
 
-    std::cout << "\nVerificando la ejecucion!\n";
-    
-
-    std::cout <<"Regiones paralelas!";
-    int hilos,tid;
-
-    #pragma omp parallel private(tid)
-    {
-            tid= omp_get_thread_num();
-            std::cout <<"Trabajando en el thread: " <<tid<<std::endl;
-            if (tid == 0)
-            {
-                hilos=omp_get_num_threads();
-                std::cout <<"Numero de thread es: " <<hilos << std:: endl;
-            }
-
-    }
-
-
-    cout << "Estableciendo la cantidad de hilos";
+    cout << "\nEstableciendo la cantidad de hilos\n";
     int nHilos;
     cout << "Cuantos hilos quieres trabajar: ";
-    cin >> nHilos;
-    #ifdef _OPENMP
+    if (!(cin >> nHilos) || nHilos <= 0) {
+        cout << "Entrada invalida, usando 1 hilo por defecto.\n";
+        nHilos = 1;
+    }
+#ifdef _OPENMP
     omp_set_num_threads(nHilos);
-    #endif
-
-    #pragma omp parallel private(tid)
-    {
+#endif
 
 
-               tid=omp_get_thread_num();
-                cout<<"El thread "<< tid << "esta en marcha " << endl;
-                cout<<"El thread "<< tid << "esta termino " << endl;
-    }
 
-    #pragma omp parallel 
-    {
-        #pragma omp single
-        {
-            cout << "\n\nThreads usados para la suma: "
-                << omp_get_num_threads() << endl;
-        }
+    int pedazos = chunk;
 
-        #pragma omp for
-        for (int i = 0; i < arrayN; i++) {
+#pragma omp parallel for shared(A, B, C) schedule(static, pedazos)
+    for (int i = 0; i < arrayN; ++i) {
         C[i] = A[i] + B[i];
-        }
     }
 
-    std::cout << "Primeros 10 de C (A + B):\n";
-    for (int i = 0; i < 10; i++) {
-        std::cout << C[i] << "\n";
+    cout << "\nPrimeros " << mostrar << " valores del arreglo A:\n";
+    imprimeArreglo(A, mostrar);
+    cout << "Primeros " << mostrar << " valores del arreglo B:\n";
+    imprimeArreglo(B, mostrar);
+    cout << "Primeros " << mostrar << " valores del arreglo C:\n";
+    imprimeArreglo(C, mostrar);
+
+    return 0;
+}
+
+void imprimeArreglo(const int* d, int count)
+{
+    for (int x = 0; x < count; ++x) {
+        cout << d[x] << "-";
     }
+    cout << endl;
 }
 
 
